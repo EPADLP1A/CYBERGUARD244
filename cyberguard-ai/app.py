@@ -12,6 +12,7 @@ from services.url_analyzer import analyze_url
 from services.message_analyzer import analyze_message
 from services.file_analyzer import analyze_file, validate_upload
 from services.claude_service import get_ai_explanation
+from error_logger import log_analysis, log_error, log_warning, get_recent_logs
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_SIZE', 1048576))
@@ -62,9 +63,14 @@ def api_analyze_url():
     if len(url) > 2000:
         return jsonify({'error': 'URL demasiado longo'}), 400
 
-    result = analyze_url(url)
-    explanation = get_ai_explanation('URL', result['indicators'], url)
-    result['ai_explanation'] = explanation
+    try:
+        result = analyze_url(url)
+        explanation = get_ai_explanation('URL', result['indicators'], url)
+        result['ai_explanation'] = explanation
+        log_analysis('url', url, result['risk_level'])
+    except Exception as exc:
+        log_error('api_analyze_url', exc)
+        return jsonify({'error': 'Erro interno ao analisar URL'}), 500
 
     save_analysis(
         analysis_type='url',
@@ -88,9 +94,14 @@ def api_analyze_message():
     if len(text) > 10000:
         return jsonify({'error': 'Mensagem demasiado longa (máximo 10 000 caracteres)'}), 400
 
-    result = analyze_message(text)
-    explanation = get_ai_explanation('mensagem', result['indicators'], text[:500])
-    result['ai_explanation'] = explanation
+    try:
+        result = analyze_message(text)
+        explanation = get_ai_explanation('mensagem', result['indicators'], text[:500])
+        result['ai_explanation'] = explanation
+        log_analysis('message', text[:120], result['risk_level'])
+    except Exception as exc:
+        log_error('api_analyze_message', exc)
+        return jsonify({'error': 'Erro interno ao analisar mensagem'}), 500
 
     save_analysis(
         analysis_type='message',
@@ -140,6 +151,13 @@ def api_analyze_file():
     finally:
         if os.path.exists(temp_path):
             os.remove(temp_path)
+
+
+@app.route('/api/logs', methods=['GET'])
+def api_logs():
+    """Devolve as últimas linhas do log de erros (apenas para diagnóstico interno)."""
+    n = min(int(request.args.get('n', 100)), 500)
+    return jsonify({'logs': get_recent_logs(n)}), 200
 
 
 @app.route('/api/history', methods=['GET'])
