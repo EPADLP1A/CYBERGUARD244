@@ -1,0 +1,28 @@
+# Configuração do actions/labeler
+# Mapeia paths de ficheiros alterados → labels
+
+"ci/cd":
+  - ".github/**"
+
+"backend":
+  - "cyberguard-ai/app.py"
+  - "cyberguard-ai/services/**"
+  - "cyberguard-ai/database/**"
+  - "cyberguard-ai/*.py"
+
+"frontend":
+  - "cyberguard-ai/templates/**"
+  - "cyberguard-ai/static/**"
+  - "index.html"
+
+"testing":
+  - "cyberguard-ai/tests/**"
+
+"documentation":
+  - "README.md"
+  - "docs/**"
+  - "*.md"
+
+"security":
+  - "cyberguard-ai/security_middleware.py"
+  - "cyberguard-ai/input_validator.py"

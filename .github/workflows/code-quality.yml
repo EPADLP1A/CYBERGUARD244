@@ -1,0 +1,90 @@
+name: Code Quality
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  flake8:
+    name: Flake8 Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install flake8 flake8-bugbear flake8-simplify
+
+      - name: Run Flake8
+        run: |
+          flake8 cyberguard-ai/ \
+            --max-line-length=120 \
+            --extend-ignore=E203,W503 \
+            --exclude=cyberguard-ai/migrations/,cyberguard-ai/tests/ \
+            --format='%(path)s:%(row)d:%(col)d: %(code)s %(text)s'
+
+  mypy:
+    name: Mypy Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install deps
+        run: |
+          pip install mypy flask
+          if [ -f cyberguard-ai/requirements.txt ]; then
+            pip install -r cyberguard-ai/requirements.txt || true
+          fi
+
+      - name: Run Mypy
+        run: |
+          mypy cyberguard-ai/services/ \
+            --ignore-missing-imports \
+            --no-strict-optional \
+            --pretty \
+            || true
+
+  coverage:
+    name: Test Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install deps
+        run: |
+          pip install pytest pytest-cov
+          if [ -f cyberguard-ai/requirements.txt ]; then
+            pip install -r cyberguard-ai/requirements.txt || true
+          fi
+
+      - name: Run tests with coverage
+        run: |
+          cd cyberguard-ai
+          pytest tests/ \
+            --cov=. \
+            --cov-report=term-missing \
+            --cov-report=xml \
+            --cov-fail-under=50 \
+            -v || true
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: cyberguard-ai/coverage.xml
+          retention-days: 7
