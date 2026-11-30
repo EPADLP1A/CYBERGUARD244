@@ -1,0 +1,60 @@
+name: CI — CyberGuard AI
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    name: Testes unitários e de integração
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar dependências
+        working-directory: cyberguard-ai
+        run: pip install -r requirements.txt
+
+      - name: Correr testes unitários (url_analyzer)
+        working-directory: cyberguard-ai
+        run: python tests/test_url_analyzer.py
+
+      - name: Correr testes unitários (message_analyzer)
+        working-directory: cyberguard-ai
+        run: python tests/test_message_analyzer.py
+
+      - name: Correr testes com pytest (se disponível)
+        working-directory: cyberguard-ai
+        run: |
+          pip install pytest --quiet
+          pytest tests/ -v --tb=short
+        continue-on-error: false
+
+  lint:
+    name: Verificação de estilo
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar flake8
+        run: pip install flake8
+
+      - name: Verificar estilo do código Python
+        working-directory: cyberguard-ai
+        run: |
+          flake8 services/ app.py --max-line-length=120 --ignore=E501,W503
