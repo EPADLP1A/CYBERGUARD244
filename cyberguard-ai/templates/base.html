@@ -58,6 +58,9 @@
                 <i class='bx bx-menu'></i>
             </button>
             <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+            <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" aria-label="Alternar tema" title="Alternar modo claro/escuro">
+                <i class='bx bx-moon' id="theme-icon"></i>
+            </button>
         </header>
         <div class="content-area">
             {% block content %}{% endblock %}

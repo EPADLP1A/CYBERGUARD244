@@ -2,6 +2,26 @@
 //  CyberGuard AI — JavaScript principal
 // ══════════════════════════════════════════════════
 
+// ── Dark / Light Mode ────────────────────────────
+
+function toggleTheme() {
+    const isLight = document.body.classList.toggle('light-mode');
+    localStorage.setItem('cyberguard-theme', isLight ? 'light' : 'dark');
+    const icon = document.getElementById('theme-icon');
+    if (icon) icon.className = isLight ? 'bx bx-sun' : 'bx bx-moon';
+}
+
+(function applyTheme() {
+    const saved = localStorage.getItem('cyberguard-theme');
+    if (saved === 'light') {
+        document.body.classList.add('light-mode');
+        document.addEventListener('DOMContentLoaded', () => {
+            const icon = document.getElementById('theme-icon');
+            if (icon) icon.className = 'bx bx-sun';
+        });
+    }
+})();
+
 // ── Utilitários ──────────────────────────────────
 
 function getRiskLabel(level) {

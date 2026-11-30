@@ -28,6 +28,39 @@
     --radius-lg:   12px;
 }
 
+/* ── Light mode ───────────────────────────────────── */
+body.light-mode {
+    --bg-dark:    #f1f5f9;
+    --bg-card:    #ffffff;
+    --bg-input:   #e9eef5;
+    --border:     #cbd5e1;
+    --border-lt:  #e2e8f0;
+    --accent-dim: rgba(255, 45, 85, 0.08);
+    --text:       #0f172a;
+    --text-sec:   #475569;
+    --text-muted: #94a3b8;
+}
+
+body.light-mode .sidebar { background: #ffffff; }
+body.light-mode .top-bar { background: rgba(241,245,249,0.95); }
+
+/* ── Theme toggle button ──────────────────────────── */
+.theme-toggle {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-sec);
+    cursor: pointer;
+    padding: 6px 10px;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.theme-toggle:hover { color: var(--accent-red); border-color: var(--accent-red); }
+
 body {
     background: var(--bg-dark);
     color: var(--text);
