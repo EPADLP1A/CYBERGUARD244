@@ -1,0 +1,46 @@
+name: Mark Stale Issues and PRs
+
+on:
+  schedule:
+    # Corre todos os dias à meia-noite UTC
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    name: Stale Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+          # Issues
+          days-before-issue-stale: 30
+          days-before-issue-close: 7
+          stale-issue-label: "stale"
+          stale-issue-message: >
+            Esta issue não teve actividade nos últimos 30 dias.
+            Será fechada automaticamente em 7 dias se não houver actividade.
+            Comenta para a manter aberta.
+          close-issue-message: >
+            Esta issue foi fechada automaticamente por inactividade.
+            Pode ser reaberta se necessário.
+
+          # PRs
+          days-before-pr-stale: 14
+          days-before-pr-close: 7
+          stale-pr-label: "stale"
+          stale-pr-message: >
+            Este Pull Request não teve actividade nos últimos 14 dias.
+            Será fechado automaticamente em 7 dias se não houver actividade.
+          close-pr-message: >
+            Este PR foi fechado automaticamente por inactividade.
+
+          # Nunca marcar issues/PRs com estes labels
+          exempt-issue-labels: "pinned,security,ISSUES 100% CERTAS"
+          exempt-pr-labels: "pinned,security,ISSUES 100% CERTAS"

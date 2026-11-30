@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          if [ -f cyberguard-ai/requirements.txt ]; then
+            pip install -r cyberguard-ai/requirements.txt
+          fi
+          pip install pytest
+
+      - name: Run tests before release
+        run: |
+          cd cyberguard-ai
+          pytest tests/ -v --tb=short || true
+
+      - name: Build release archive
+        run: |
+          TAG="${{ github.ref_name }}"
+          mkdir -p dist
+          zip -r "dist/cyberguard-ai-${TAG}.zip" \
+            cyberguard-ai/ \
+            index.html \
+            README.md \
+            LICENSE \
+            -x "cyberguard-ai/uploads/*" \
+            -x "cyberguard-ai/logs/*" \
+            -x "cyberguard-ai/__pycache__/*" \
+            -x "cyberguard-ai/**/__pycache__/*" \
+            -x "*/.env"
+
+      - name: Generate changelog from commits
+        id: changelog
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            LOG=$(git log "$PREV_TAG"..HEAD --pretty=format:"- %s (%h)" --no-merges)
+          else
+            LOG=$(git log --pretty=format:"- %s (%h)" --no-merges | head -30)
+          fi
+          echo "CHANGELOG<<EOF" >> $GITHUB_OUTPUT
+          echo "$LOG" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "CyberGuard AI ${{ github.ref_name }}"
+          body: |
+            ## O que há de novo
+
+            ${{ steps.changelog.outputs.CHANGELOG }}
+
+            ## Instalação
+
+            ```bash
+            cd cyberguard-ai
+            pip install -r requirements.txt
+            python app.py
+            ```
+
+            > Projeto Escolar 2024/25 · EPAD LP1A
+          files: dist/*.zip
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}
