@@ -1,5 +1,8 @@
 import os
 import hashlib
+import requests
+
+VIRUSTOTAL_API_URL = 'https://www.virustotal.com/api/v3/files'
 
 # Extensões permitidas para upload — apenas formatos de documento e imagem seguros
 ALLOWED_EXTENSIONS = {'.pdf', '.txt', '.docx', '.xlsx', '.png', '.jpg', '.jpeg'}
@@ -11,16 +14,15 @@ SUSPICIOUS_EXTENSIONS = {'.exe', '.bat', '.cmd', '.ps1', '.vbs', '.js', '.jar', 
 MAX_FILE_SIZE = 1 * 1024 * 1024  # 1 MB
 
 
-def analyze_file(file_path: str, filename: str) -> dict:
+def analyze_file(file_path: str, filename: str, api_key: str = None) -> dict:
     """
     Analisa metadados de um ficheiro (extensão, tamanho, hash SHA-256).
-    AVISO: O ficheiro NÃO é executado nem interpretado.
-    Esta análise não substitui um antivírus.
+    Se api_key for fornecida, submete também à API VirusTotal.
+    AVISO: O ficheiro NÃO é executado nem interpretado localmente.
     """
     indicators = []
     _, ext = os.path.splitext(filename.lower())
 
-    # Verificar cada critério de risco e acumular indicadores
     _check_extension(ext, indicators)
     _check_double_extension(filename, indicators)
     _check_file_size(file_path, indicators)
@@ -28,17 +30,81 @@ def analyze_file(file_path: str, filename: str) -> dict:
     file_hash = _calculate_hash(file_path)
     file_size = os.path.getsize(file_path)
 
+    vt_result = None
+    if api_key:
+        vt_result = _query_virustotal(file_path, file_hash, api_key, indicators)
+
     return {
         'risk_level': _calculate_risk(indicators),
         'indicators': indicators,
         'file_hash': file_hash,
         'file_size': file_size,
         'extension': ext,
+        'virustotal': vt_result,
         'warning': (
-            'Esta análise examina apenas metadados (extensão, tamanho). '
-            'O ficheiro NÃO foi executado. Não substitui um antivírus real.'
+            'Esta análise examina metadados e, quando disponível, usa a API VirusTotal. '
+            'O ficheiro NÃO foi executado localmente. Não substitui um antivírus real.'
         ),
         'summary': f'{len(indicators)} indicador(es) encontrado(s).'
+    }
+
+
+def _query_virustotal(file_path: str, file_hash: str, api_key: str, indicators: list) -> dict:
+    """Consulta VirusTotal pelo hash SHA-256; faz upload se o hash for desconhecido."""
+    headers = {'x-apikey': api_key}
+
+    # Tentar lookup por hash primeiro (evita submeter o ficheiro desnecessariamente)
+    try:
+        resp = requests.get(
+            f'https://www.virustotal.com/api/v3/files/{file_hash}',
+            headers=headers,
+            timeout=10
+        )
+        if resp.status_code == 200:
+            return _parse_vt_response(resp.json(), indicators)
+        if resp.status_code != 404:
+            return {'error': f'VirusTotal devolveu estado {resp.status_code}'}
+    except requests.RequestException as exc:
+        return {'error': f'Erro de rede ao contactar VirusTotal: {exc}'}
+
+    # Hash desconhecido — submeter o ficheiro
+    try:
+        with open(file_path, 'rb') as fh:
+            upload_resp = requests.post(
+                VIRUSTOTAL_API_URL,
+                headers=headers,
+                files={'file': (os.path.basename(file_path), fh)},
+                timeout=30
+            )
+        if upload_resp.status_code not in (200, 201):
+            return {'error': f'Falha ao submeter ficheiro ao VirusTotal: {upload_resp.status_code}'}
+
+        analysis_id = upload_resp.json().get('data', {}).get('id', '')
+        return {'status': 'submetido', 'analysis_id': analysis_id,
+                'message': 'Ficheiro submetido para análise. Consulte a VirusTotal com o ID.'}
+    except requests.RequestException as exc:
+        return {'error': f'Erro ao submeter ficheiro: {exc}'}
+
+
+def _parse_vt_response(data: dict, indicators: list) -> dict:
+    """Extrai estatísticas do JSON de resposta da VirusTotal."""
+    stats = (data.get('data', {})
+                 .get('attributes', {})
+                 .get('last_analysis_stats', {}))
+    malicious = stats.get('malicious', 0)
+    suspicious = stats.get('suspicious', 0)
+    total = sum(stats.values()) if stats else 0
+
+    if malicious > 0:
+        indicators.append(f'VirusTotal: {malicious}/{total} motores detetaram malware')
+    elif suspicious > 0:
+        indicators.append(f'VirusTotal: {suspicious}/{total} motores classificaram como suspeito')
+
+    return {
+        'malicious': malicious,
+        'suspicious': suspicious,
+        'total_engines': total,
+        'stats': stats
     }
 
 
