@@ -57,4 +57,4 @@ jobs:
       - name: Verificar estilo do código Python
         working-directory: cyberguard-ai
         run: |
-          flake8 services/ app.py --max-line-length=120 --ignore=E501,W503
+          flake8 services/ app.py --max-line-length=120 --ignore=E501,W503,E402

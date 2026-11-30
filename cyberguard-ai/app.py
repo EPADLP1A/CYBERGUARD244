@@ -1,24 +1,25 @@
 import os
 import csv
 import io
-from flask import Flask, render_template, request, jsonify, Response
+
 from dotenv import load_dotenv
-from werkzeug.utils import secure_filename
 
 load_dotenv()
 
-from database.db import init_db, save_analysis, get_all_analyses, clear_all_analyses
-from services.url_analyzer import analyze_url
-from services.message_analyzer import analyze_message
-from services.file_analyzer import analyze_file, validate_upload
-from services.claude_service import get_ai_explanation
+from flask import Flask, render_template, request, jsonify, Response  # noqa: E402
+from werkzeug.utils import secure_filename  # noqa: E402
+
+from database.db import init_db, save_analysis, get_all_analyses, clear_all_analyses  # noqa: E402
+from services.url_analyzer import analyze_url  # noqa: E402
+from services.message_analyzer import analyze_message  # noqa: E402
+from services.file_analyzer import analyze_file, validate_upload  # noqa: E402
+from services.claude_service import get_ai_explanation  # noqa: E402
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_UPLOAD_SIZE', 1048576))
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'uploads')
 
-# Inicializar a base de dados ao arrancar
 with app.app_context():
     init_db()
 
@@ -30,17 +31,21 @@ def index():
     analyses = get_all_analyses(limit=5)
     return render_template('index.html', recent_analyses=analyses)
 
+
 @app.route('/url-analysis')
 def url_analysis():
     return render_template('url_analysis.html')
+
 
 @app.route('/message-analysis')
 def message_analysis():
     return render_template('message_analysis.html')
 
+
 @app.route('/file-analysis')
 def file_analysis():
     return render_template('file_analysis.html')
+
 
 @app.route('/history')
 def history():
@@ -184,9 +189,11 @@ def api_export_history_csv():
 def too_large(e):
     return jsonify({'error': 'Ficheiro demasiado grande'}), 413
 
+
 @app.errorhandler(404)
 def not_found(e):
     return render_template('index.html', recent_analyses=[]), 404
+
 
 @app.errorhandler(500)
 def server_error(e):
@@ -194,4 +201,5 @@ def server_error(e):
 
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    debug = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
+    app.run(debug=debug, host='0.0.0.0', port=5000)  # nosec B104

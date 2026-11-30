@@ -9,6 +9,7 @@ URGENCY_PATTERNS = [
 
 CREDENTIAL_PATTERNS = [
     r'(introduza|confirme|verifique|atualize) (a sua )?(password|palavra.passe|pin|c[oó]digo)',
+    r'clicando (no|num) link',
     r'(clique|aceda) (aqui|no link) para (verificar|confirmar|atualizar)',
     r'dados (banc[aá]rios|de acesso|de login|pessoais)',
     r'n[uú]mero (do cart[aã]o|de conta|contribuinte)'
@@ -53,14 +54,15 @@ def _check_credential_request(text, indicators):
 
 
 def _check_suspicious_links(text, indicators):
-    url_pattern = re.compile(r'https?://[^\s]+')
+    # Apanha URLs com e sem protocolo
+    url_pattern = re.compile(r'(?:https?://)?[^\s]+\.[a-z]{2,}(?:/[^\s]*)?', re.I)
     urls = url_pattern.findall(text)
 
     for url in urls:
         if any(s in url for s in LINK_SHORTENERS):
             indicators.append('Link encurtado encontrado — o destino real está escondido')
             break
-        if re.search(r'https?://\d{1,3}(\.\d{1,3}){3}', url):
+        if re.search(r'(?:https?://)?\d{1,3}(\.\d{1,3}){3}', url):
             indicators.append('Link com endereço IP em vez de domínio')
             break
 
