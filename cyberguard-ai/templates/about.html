@@ -1,0 +1,74 @@
+﻿{% extends "base.html" %}
+{% block title %}Sobre â€” CyberGuard AI{% endblock %}
+{% block page_title %}Sobre o Projeto{% endblock %}
+
+{% block content %}
+<div class="form-page" style="max-width:800px">
+
+  <div class="card" style="margin-bottom:24px">
+    <p class="card-title">O Projeto</p>
+    <h2 style="font-size:20px;margin-bottom:12px">CyberGuard AI</h2>
+    <p style="color:var(--text-sec);line-height:1.7">
+      O CyberGuard AI Ã© uma plataforma de seguranÃ§a digital desenvolvida no Ã¢mbito do projeto escolar de
+      ProgramaÃ§Ã£o e Sistemas de InformaÃ§Ã£o. Permite analisar URLs, mensagens e ficheiros em busca de ameaÃ§as,
+      combinando anÃ¡lise heurÃ­stica local com a API VirusTotal para uma deteÃ§Ã£o mais abrangente.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <p class="card-title">Equipa â€” EPAD LP1A</p>
+    <div class="grid-2" style="margin-top:8px">
+      {% set members = [
+        ("AndrÃ©", "AnÃ¡lise de ficheiros, testes de integraÃ§Ã£o, cache de URLs, modo dark/light, histÃ³rico"),
+        ("Francisco Parreira", "CI/CD, arquitetura, logs de erros, seguranÃ§a da API, pÃ¡gina About"),
+        ("Neves", "ValidaÃ§Ã£o de inputs, paginaÃ§Ã£o, exportaÃ§Ã£o PDF, dashboard de estatÃ­sticas, notificaÃ§Ãµes"),
+        ("Yannick", "Frontend, dashboard, animaÃ§Ãµes, design do sistema"),
+        ("Alexandre", "Base de dados, autenticaÃ§Ã£o, deploy, configuraÃ§Ã£o de ambiente")
+      ] %}
+      {% for name, role in members %}
+      <div class="card" style="padding:16px;border-color:var(--border-lt)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <i class='bx bxs-user-circle' style="font-size:28px;color:var(--accent-red)"></i>
+          <strong>{{ name }}</strong>
+        </div>
+        <p style="font-size:13px;color:var(--text-sec)">{{ role }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <p class="card-title">Stack TecnolÃ³gica</p>
+    <div class="grid-3" style="margin-top:8px">
+      {% for tech, icon in [("Python / Flask", "bxl-python"), ("SQLite", "bx-data"),
+                             ("VirusTotal API", "bx-shield-alt-2"), ("GitHub Actions", "bxl-github"),
+                             ("pytest", "bx-test-tube"), ("HTML / CSS / JS", "bxl-html5")] %}
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;
+                  background:var(--bg-input);border-radius:var(--radius);border:1px solid var(--border)">
+        <i class='bx {{ icon }}' style="font-size:22px;color:var(--accent-red)"></i>
+        <span style="font-size:14px">{{ tech }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">Objetivos</p>
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;margin-top:8px">
+      {% for goal in [
+        "Sensibilizar para os perigos de phishing e malware",
+        "Demonstrar integraÃ§Ã£o com APIs de seguranÃ§a (VirusTotal)",
+        "Praticar desenvolvimento full-stack com Flask e SQLite",
+        "Implementar boas prÃ¡ticas de CI/CD e testes automatizados",
+        "Criar uma interface acessÃ­vel e responsiva"
+      ] %}
+      <li style="display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--text-sec)">
+        <i class='bx bx-check-circle' style="color:var(--risk-low);font-size:18px;flex-shrink:0;margin-top:1px"></i>
+        {{ goal }}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+</div>
+{% endblock %}
