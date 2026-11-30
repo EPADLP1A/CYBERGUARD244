@@ -4,9 +4,9 @@
 
 {% block content %}
 
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
     <p style="color: var(--text-sec); font-size:14px;">
-        {{ analyses | length }} análise(s) registada(s)
+        <span id="count-label">{{ analyses | length }}</span> análise(s) registada(s)
     </p>
     {% if analyses %}
     <div style="display:flex; gap:10px;">
@@ -23,6 +23,31 @@
 </div>
 
 {% if analyses %}
+<div style="display:flex; gap:10px; margin-bottom:16px;">
+    <input type="text" id="search-input" placeholder="Pesquisar por conteúdo..."
+           oninput="filterHistory()"
+           style="flex:1; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border);
+                  border-radius:var(--radius); color:var(--text); font-size:14px;">
+    <select id="type-filter" onchange="filterHistory()"
+            style="padding:8px 12px; background:var(--bg-input); border:1px solid var(--border);
+                   border-radius:var(--radius); color:var(--text); font-size:14px;">
+        <option value="">Todos os tipos</option>
+        <option value="url">URL</option>
+        <option value="message">Mensagem</option>
+        <option value="file">Ficheiro</option>
+    </select>
+    <select id="risk-filter" onchange="filterHistory()"
+            style="padding:8px 12px; background:var(--bg-input); border:1px solid var(--border);
+                   border-radius:var(--radius); color:var(--text); font-size:14px;">
+        <option value="">Todos os riscos</option>
+        <option value="low">Baixo</option>
+        <option value="medium">Médio</option>
+        <option value="high">Alto</option>
+    </select>
+</div>
+{% endif %}
+
+{% if analyses %}
 <div class="card">
     <table class="history-table">
         <thead>
@@ -37,7 +62,7 @@
         </thead>
         <tbody>
             {% for a in analyses %}
-            <tr>
+            <tr data-type="{{ a.analysis_type }}" data-risk="{{ a.risk_level }}">
                 <td style="color: var(--text-muted);">{{ a.id }}</td>
                 <td>
                     {% if a.analysis_type == 'url' %}
@@ -80,6 +105,31 @@ async function clearHistory() {
     if (!confirm('Tens a certeza que queres apagar todo o histórico?')) return;
     const response = await fetch('/api/history', { method: 'DELETE' });
     if (response.ok) window.location.reload();
+}
+
+function filterHistory() {
+    const search = document.getElementById('search-input').value.toLowerCase();
+    const typeFilter = document.getElementById('type-filter').value;
+    const riskFilter = document.getElementById('risk-filter').value;
+    const rows = document.querySelectorAll('tbody tr');
+    let visible = 0;
+
+    rows.forEach(row => {
+        const content = row.querySelector('.td-truncate')?.textContent.toLowerCase() || '';
+        const type = row.dataset.type || '';
+        const risk = row.dataset.risk || '';
+
+        const matchSearch = !search || content.includes(search);
+        const matchType = !typeFilter || type === typeFilter;
+        const matchRisk = !riskFilter || risk === riskFilter;
+
+        const show = matchSearch && matchType && matchRisk;
+        row.style.display = show ? '' : 'none';
+        if (show) visible++;
+    });
+
+    const label = document.getElementById('count-label');
+    if (label) label.textContent = visible;
 }
 </script>
 {% endblock %}
