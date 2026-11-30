@@ -1,5 +1,27 @@
 import re
+import time
 from urllib.parse import urlparse
+from functools import lru_cache
+
+_URL_CACHE: dict = {}
+_CACHE_TTL = 300  # segundos
+
+
+def _cache_get(url: str):
+    entry = _URL_CACHE.get(url)
+    if entry and (time.monotonic() - entry['ts']) < _CACHE_TTL:
+        return entry['result']
+    return None
+
+
+def _cache_set(url: str, result: dict):
+    _URL_CACHE[url] = {'result': result, 'ts': time.monotonic()}
+    # Limpar entradas expiradas quando o cache fica grande
+    if len(_URL_CACHE) > 500:
+        now = time.monotonic()
+        expired = [k for k, v in _URL_CACHE.items() if (now - v['ts']) >= _CACHE_TTL]
+        for k in expired:
+            del _URL_CACHE[k]
 
 SUSPICIOUS_TLDS = ['.xyz', '.top', '.click', '.loan', '.work', '.gq', '.ml', '.cf', '.ga', '.tk']
 
@@ -10,7 +32,11 @@ BRAND_KEYWORDS = [
 
 
 def analyze_url(url: str) -> dict:
-    """Analisa um URL e devolve indicadores de risco."""
+    """Analisa um URL e devolve indicadores de risco (com cache TTL=5 min)."""
+    cached = _cache_get(url)
+    if cached is not None:
+        return dict(cached, cached=True)
+
     indicators = []
 
     try:
@@ -34,16 +60,19 @@ def analyze_url(url: str) -> dict:
 
     risk_level = _calculate_risk(indicators)
 
-    return {
+    result = {
         'risk_level': risk_level,
         'indicators': indicators,
         'summary': f'{len(indicators)} indicador(es) encontrado(s).',
+        'cached': False,
         'parsed': {
             'scheme': parsed.scheme,
             'domain': parsed.netloc,
             'path': parsed.path
         }
     }
+    _cache_set(url, result)
+    return result
 
 
 def _check_https(parsed, indicators):
