@@ -130,7 +130,8 @@ def api_analyze_file():
 
     try:
         file.save(temp_path)
-        result = analyze_file(temp_path, filename)
+        vt_key = os.environ.get('VIRUSTOTAL_API_KEY')
+        result = analyze_file(temp_path, filename, api_key=vt_key)
         explanation = get_ai_explanation('ficheiro', result['indicators'], filename)
         result['ai_explanation'] = explanation
 
