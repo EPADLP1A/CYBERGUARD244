@@ -46,9 +46,16 @@ open index.html
 ### Backend Flask (optional)
 ```bash
 cd cyberguard-ai
+cp .env.example .env
+# Edit .env and add your VIRUSTOTAL_API_KEY (never commit .env)
 pip install -r requirements.txt
 python app.py
 ```
+
+## Presentation & Demo
+
+- **Slides:** [`docs/apresentacao/slides.html`](docs/apresentacao/slides.html) (open in any browser, navigate with `←` / `→` / `Space` and press `F` for fullscreen)
+- **Live Demo Script:** [`docs/apresentacao/guiao_demo.md`](docs/apresentacao/guiao_demo.md)
 
 ## Design
 
