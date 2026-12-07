@@ -4,7 +4,7 @@ import io
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 
 from flask import Flask, render_template, request, jsonify, Response  # noqa: E402
 from werkzeug.utils import secure_filename  # noqa: E402
@@ -12,7 +12,7 @@ from werkzeug.utils import secure_filename  # noqa: E402
 from database.db import init_db, save_analysis, get_all_analyses, clear_all_analyses  # noqa: E402
 from services.url_analyzer import analyze_url  # noqa: E402
 from services.message_analyzer import analyze_message  # noqa: E402
-from services.file_analyzer import analyze_file, validate_upload  # noqa: E402
+from services.file_analyzer import analyze_file, get_virustotal_api_key, validate_upload  # noqa: E402
 from services.claude_service import get_ai_explanation  # noqa: E402
 
 app = Flask(__name__)
@@ -130,7 +130,7 @@ def api_analyze_file():
 
     try:
         file.save(temp_path)
-        vt_key = os.environ.get('VIRUSTOTAL_API_KEY')
+        vt_key = get_virustotal_api_key()
         result = analyze_file(temp_path, filename, api_key=vt_key)
         explanation = get_ai_explanation('ficheiro', result['indicators'], filename)
         result['ai_explanation'] = explanation

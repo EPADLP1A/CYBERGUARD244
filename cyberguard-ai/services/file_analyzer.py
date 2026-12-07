@@ -13,6 +13,25 @@ SUSPICIOUS_EXTENSIONS = {'.exe', '.bat', '.cmd', '.ps1', '.vbs', '.js', '.jar', 
 # Limite de tamanho de upload: 1 MB (configurável via MAX_UPLOAD_SIZE no .env)
 MAX_FILE_SIZE = 1 * 1024 * 1024  # 1 MB
 
+# Valores placeholder que não devem ser tratados como chaves reais
+_PLACEHOLDER_PREFIXES = ('your_', 'sua_chave', 'coloca_', 'placeholder')
+
+
+def get_virustotal_api_key(explicit_key: str = None):
+    """
+    Obtém a chave da API VirusTotal a partir do argumento explícito ou da
+    variável de ambiente VIRUSTOTAL_API_KEY (carregada via ficheiro .env).
+    Ignora valores vazios ou placeholders do .env.example.
+    """
+    raw = explicit_key if explicit_key is not None else os.environ.get('VIRUSTOTAL_API_KEY', '')
+    key = raw.strip()
+    if not key:
+        return None
+    lower = key.lower()
+    if lower.startswith(_PLACEHOLDER_PREFIXES) or set(lower) == {'x'}:
+        return None
+    return key
+
 
 def analyze_file(file_path: str, filename: str, api_key: str = None) -> dict:
     """
