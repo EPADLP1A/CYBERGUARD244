@@ -12,7 +12,12 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from services.file_analyzer import analyze_file, validate_upload, MAX_FILE_SIZE
+from services.file_analyzer import (
+    analyze_file,
+    get_virustotal_api_key,
+    validate_upload,
+    MAX_FILE_SIZE,
+)
 
 # String EICAR oficial — inofensiva como texto, reconhecida por antivírus reais
 EICAR_STRING = (
@@ -131,6 +136,40 @@ def test_eicar_dupla_extensao():
         os.remove(path)
 
 
+# ── Configuração segura da chave VirusTotal (.env) ───────────────────────────
+
+def test_virustotal_api_key_da_variavel_ambiente():
+    anterior = os.environ.get('VIRUSTOTAL_API_KEY')
+    try:
+        os.environ['VIRUSTOTAL_API_KEY'] = '  vt-chave-teste-123456  '
+        assert get_virustotal_api_key() == 'vt-chave-teste-123456'
+    finally:
+        if anterior is None:
+            os.environ.pop('VIRUSTOTAL_API_KEY', None)
+        else:
+            os.environ['VIRUSTOTAL_API_KEY'] = anterior
+
+
+def test_virustotal_api_key_ignora_vazio_e_placeholder():
+    anterior = os.environ.get('VIRUSTOTAL_API_KEY')
+    try:
+        os.environ.pop('VIRUSTOTAL_API_KEY', None)
+        assert get_virustotal_api_key() is None
+
+        for invalido in ('', '   ', 'your_virustotal_api_key_here', 'xxxxxxxxxxxx'):
+            os.environ['VIRUSTOTAL_API_KEY'] = invalido
+            assert get_virustotal_api_key() is None
+    finally:
+        if anterior is None:
+            os.environ.pop('VIRUSTOTAL_API_KEY', None)
+        else:
+            os.environ['VIRUSTOTAL_API_KEY'] = anterior
+
+
+def test_virustotal_api_key_explicita_tem_prioridade():
+    assert get_virustotal_api_key('vt-explicita-999') == 'vt-explicita-999'
+
+
 # ── Executar sem pytest ───────────────────────────────────────────────────────
 
 if __name__ == '__main__':
@@ -146,6 +185,9 @@ if __name__ == '__main__':
         test_eicar_como_txt_risco_baixo,
         test_eicar_como_exe_risco_alto,
         test_eicar_dupla_extensao,
+        test_virustotal_api_key_da_variavel_ambiente,
+        test_virustotal_api_key_ignora_vazio_e_placeholder,
+        test_virustotal_api_key_explicita_tem_prioridade,
     ]
     ok = fail = 0
     for t in testes:
